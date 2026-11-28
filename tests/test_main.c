@@ -16,7 +16,13 @@ void HAL_Init(void) {}
 uint32_t HAL_GetTick(void) { return fake_tick; }
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state) { if (state == GPIO_PIN_SET) port->odr |= pins; else port->odr &= ~pins; }
 void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint32_t pins) { port->odr ^= pins; if (port == GPIOC && pins == GPIO_PIN_13) ++led_toggles; }
-void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) { (void)port; (void)init; }
+void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) {
+    unsigned i;
+    for (i = 0; i < 16; ++i) if (init->Pin & (1U << i)) {
+        port->mode[i] = init->Mode;
+        port->alternate[i] = init->Alternate;
+    }
+}
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p) { (void)p; return HAL_OK; }
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t l) { (void)p; (void)l; return HAL_OK; }
 int HAL_TIM_PWM_Init(TIM_HandleTypeDef *p) { p->Instance->arr = p->Init.Period; return HAL_OK; }
@@ -32,6 +38,10 @@ void Test_Process(void) {
     if (iteration == 0) {
         assert(configured1 == 1 && configured2 == 1 && started1 == 1 && started2 == 1);
         assert(fake_tim1.arr == 999 && fake_tim2.arr == 999);
+        assert(fake_gpioa.mode[0] == GPIO_MODE_AF_PP && fake_gpioa.alternate[0] == GPIO_AF1_TIM2);
+        assert(fake_gpioa.mode[8] == GPIO_MODE_AF_PP && fake_gpioa.alternate[8] == GPIO_AF1_TIM1);
+        assert(fake_gpioa.mode[1] == GPIO_MODE_OUTPUT_PP && fake_gpioa.mode[2] == GPIO_MODE_OUTPUT_PP);
+        assert(fake_gpioc.mode[13] == GPIO_MODE_OUTPUT_PP);
         assert(fake_tim1.compare[0] == 0 && fake_tim2.compare[0] == 0);
         assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
     }
