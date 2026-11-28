@@ -4,11 +4,14 @@
 #include <stdlib.h>
 TIM_TypeDef fake_tim1;
 TIM_TypeDef fake_tim2;
+GPIO_TypeDef fake_gpioa;
 static unsigned configured1, configured2, started1, started2, iteration;
 int firmware_main(void);
 int main(void) { return firmware_main(); }
 void test_error(void) { fputs("FAIL: Error_Handler\n", stderr); exit(1); }
 void HAL_Init(void) {}
+void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state) { if (state == GPIO_PIN_SET) port->odr |= pins; else port->odr &= ~pins; }
+void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) { (void)port; (void)init; }
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p) { (void)p; return HAL_OK; }
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t l) { (void)p; (void)l; return HAL_OK; }
 int HAL_TIM_PWM_Init(TIM_HandleTypeDef *p) { p->Instance->arr = p->Init.Period; return HAL_OK; }
@@ -25,12 +28,22 @@ void Test_Process(void) {
         assert(configured1 == 1 && configured2 == 1 && started1 == 1 && started2 == 1);
         assert(fake_tim1.arr == 999 && fake_tim2.arr == 999);
         assert(fake_tim1.compare[0] == 0 && fake_tim2.compare[0] == 0);
+        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
         Tractor_OnUartCommand(TRACTOR_CMD_DRIVE_FORWARD);
     }
-    if (iteration == 2) { assert(fake_tim2.compare[0] == 700); Tractor_OnUartCommand(TRACTOR_CMD_BOOM_UP); }
-    if (iteration == 4) { assert(fake_tim1.compare[0] == 700); Tractor_OnUartCommand(TRACTOR_CMD_STOP_ALL); }
+    if (iteration == 2) {
+        assert(fake_tim2.compare[0] == 700);
+        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_1);
+        Tractor_OnUartCommand(TRACTOR_CMD_DRIVE_REVERSE);
+    }
+    if (iteration == 4) {
+        assert(fake_tim2.compare[0] == 700);
+        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_2);
+        Tractor_OnUartCommand(TRACTOR_CMD_STOP_ALL);
+    }
     if (iteration == 8) {
         assert(fake_tim2.compare[0] == 0 && fake_tim1.compare[0] == 0);
+        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
         puts("PASS: main initialization, PWM channels, commands and stop");
         exit(0);
     }

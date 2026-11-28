@@ -61,8 +61,23 @@ static void MX_TIM2_Init(void);
 /* TODO: connect these functions to the motor driver, servo and limit switches. */
 static void TractorBoard_SetDirection(TractorMotor motor, TractorMotion direction)
 {
-  (void)motor;
-  (void)direction;
+  if (motor == PWM_DRIVE)
+  {
+    GPIO_PinState in1 = GPIO_PIN_RESET;
+    GPIO_PinState in2 = GPIO_PIN_RESET;
+
+    if (direction == TRACTOR_FORWARD)
+    {
+      in1 = GPIO_PIN_SET;
+    }
+    else if (direction == TRACTOR_BACKWARD)
+    {
+      in2 = GPIO_PIN_SET;
+    }
+
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, in1);
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, in2);
+  }
 }
 
 static void TractorBoard_SetSteering(TractorSteering position)
@@ -268,9 +283,18 @@ static void MX_TIM1_Init(void)
   */
 static void MX_GPIO_Init(void)
 {
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  /* IN1/IN2 of the drive motor driver: PA1 and PA2. */
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1 | GPIO_PIN_2, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = GPIO_PIN_1 | GPIO_PIN_2;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
 }
 
