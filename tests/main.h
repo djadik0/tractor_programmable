@@ -4,9 +4,9 @@
 typedef struct { uint32_t arr, compare[3]; } TIM_TypeDef;
 typedef struct { uint32_t Prescaler, CounterMode, Period, ClockDivision, RepetitionCounter, AutoReloadPreload; } TIM_InitTypeDef;
 typedef struct { TIM_TypeDef *Instance; TIM_InitTypeDef Init; } TIM_HandleTypeDef;
-typedef struct { uint32_t odr, mode[16], alternate[16]; } GPIO_TypeDef;
+typedef struct { uint32_t odr; } GPIO_TypeDef;
 typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET = 1 } GPIO_PinState;
-typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
+typedef struct { uint32_t Pin, Mode, Pull, Speed; } GPIO_InitTypeDef;
 #ifdef TEST_FULL_MAIN
 typedef struct { uint32_t PLLState; } PLLType;
 typedef struct { uint32_t OscillatorType, HSIState, HSICalibrationValue; PLLType PLL; } RCC_OscInitTypeDef;
@@ -24,16 +24,10 @@ extern GPIO_TypeDef fake_gpioc;
 #define GPIOC (&fake_gpioc)
 #define GPIO_PIN_1 (1U << 1)
 #define GPIO_PIN_2 (1U << 2)
-#define GPIO_PIN_0 (1U << 0)
-#define GPIO_PIN_8 (1U << 8)
 #define GPIO_PIN_13 (1U << 13)
 #define GPIO_MODE_OUTPUT_PP 1U
-#define GPIO_MODE_AF_PP 2U
 #define GPIO_NOPULL 0U
 #define GPIO_SPEED_FREQ_LOW 0U
-#define GPIO_SPEED_FREQ_HIGH 3U
-#define GPIO_AF1_TIM1 1U
-#define GPIO_AF1_TIM2 1U
 #define RCC_OSCILLATORTYPE_HSI 1
 #define RCC_HSI_ON 1
 #define RCC_HSICALIBRATION_DEFAULT 0
@@ -65,8 +59,6 @@ extern GPIO_TypeDef fake_gpioc;
 #define TIM_AUTOMATICOUTPUT_DISABLE 0
 #define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
 #define __HAL_RCC_GPIOC_CLK_ENABLE() ((void)0)
-#define __HAL_RCC_TIM1_CLK_ENABLE() ((void)0)
-#define __HAL_RCC_TIM2_CLK_ENABLE() ((void)0)
 #define __disable_irq() test_error()
 void test_error(void);
 void HAL_Init(void);

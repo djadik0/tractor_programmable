@@ -16,7 +16,7 @@
 
 ## Настройка CubeMX
 
-В `src/main.c` вручную настроены GPIOA и GPIOC, PA0 как TIM2_CH1 (AF1), PA8 как TIM1_CH1 (AF1), PA1/PA2 как выходы и PC13 как выход LED. Там же включаются тактирование TIM1/TIM2. Перегенерировать GPIO-настройки CubeMX для этих выводов не требуется. PA13/PA14 оставить под SWD.
+Выбрать STM32F401RCT6 и назначить PA0 как TIM2_CH1 PWM, PA8 как TIM1_CH1 PWM, PA1 и PA2 как GPIO Output Push-Pull. CubeMX должен включить GPIOA и тактирование TIM1/TIM2, а также сгенерировать alternate-function для PA0/PA8. PA13/PA14 оставить под SWD.
 
 Соединить GND платы и GND драйвера. PA0 подключить к PWM/EN входу драйвера, PA1/PA2 — к IN1/IN2. Мотор и его питание оставить на силовых клеммах драйвера. Логические входы драйвера должны принимать сигнал 3,3 В. Не соединять выводы мотора или моторное питание с GPIO STM32.
 
@@ -41,4 +41,3 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка сборки test_main' }
 ./build-test/test_main.exe
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка test_main' }
 ```
-
