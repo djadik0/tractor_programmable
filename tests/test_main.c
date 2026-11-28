@@ -6,10 +6,12 @@ TIM_TypeDef fake_tim1;
 TIM_TypeDef fake_tim2;
 GPIO_TypeDef fake_gpioa;
 static unsigned configured1, configured2, started1, started2, iteration;
+static uint32_t fake_tick;
 int firmware_main(void);
 int main(void) { return firmware_main(); }
 void test_error(void) { fputs("FAIL: Error_Handler\n", stderr); exit(1); }
 void HAL_Init(void) {}
+uint32_t HAL_GetTick(void) { return fake_tick; }
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state) { if (state == GPIO_PIN_SET) port->odr |= pins; else port->odr &= ~pins; }
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) { (void)port; (void)init; }
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p) { (void)p; return HAL_OK; }
@@ -29,24 +31,41 @@ void Test_Process(void) {
         assert(fake_tim1.arr == 999 && fake_tim2.arr == 999);
         assert(fake_tim1.compare[0] == 0 && fake_tim2.compare[0] == 0);
         assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
-        Tractor_OnUartCommand(TRACTOR_CMD_DRIVE_FORWARD);
     }
-    if (iteration == 2) {
-        assert(fake_tim2.compare[0] == 700);
-        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_1);
-        Tractor_OnUartCommand(TRACTOR_CMD_DRIVE_REVERSE);
-    }
-    if (iteration == 4) {
-        assert(fake_tim2.compare[0] == 700);
-        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_2);
-        Tractor_OnUartCommand(TRACTOR_CMD_STOP_ALL);
-    }
-    if (iteration == 8) {
-        assert(fake_tim2.compare[0] == 0 && fake_tim1.compare[0] == 0);
-        assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
-        puts("PASS: main initialization, PWM channels, commands and stop");
-        exit(0);
+    Tractor_Process();
+    {
+        static const TractorMotion expected[] = {
+            TRACTOR_FORWARD, TRACTOR_STOPPED, TRACTOR_BACKWARD,
+            TRACTOR_STOPPED, TRACTOR_FORWARD
+        };
+        static TractorMotion previous = TRACTOR_STOPPED;
+        static unsigned transitions;
+        const TractorMotion current = Tractor_GetOutputs().drive;
+
+        if (current != previous) {
+            assert(transitions < sizeof(expected) / sizeof(expected[0]));
+            assert(current == expected[transitions]);
+            ++transitions;
+            previous = current;
+        }
+
+        if (current == TRACTOR_FORWARD) {
+            assert(fake_tim2.compare[0] == 700);
+            assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_1);
+        } else if (current == TRACTOR_BACKWARD) {
+            assert(fake_tim2.compare[0] == 700);
+            assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == GPIO_PIN_2);
+        } else {
+            assert(fake_tim2.compare[0] == 0);
+            assert((fake_gpioa.odr & (GPIO_PIN_1 | GPIO_PIN_2)) == 0);
+        }
+
+        if (transitions == sizeof(expected) / sizeof(expected[0])) {
+            assert(fake_tick >= 3000U);
+            puts("PASS: main bench cycle forward-stop-reverse-stop");
+            exit(0);
+        }
     }
     ++iteration;
-    Tractor_Process();
+    fake_tick += 10U;
 }

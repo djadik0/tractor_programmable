@@ -58,6 +58,7 @@ extern GPIO_TypeDef fake_gpioa;
 #define __disable_irq() test_error()
 void test_error(void);
 void HAL_Init(void);
+uint32_t HAL_GetTick(void);
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state);
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init);
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p);
