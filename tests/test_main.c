@@ -5,7 +5,9 @@
 TIM_TypeDef fake_tim1;
 TIM_TypeDef fake_tim2;
 GPIO_TypeDef fake_gpioa;
+GPIO_TypeDef fake_gpioc;
 static unsigned configured1, configured2, started1, started2, iteration;
+static unsigned led_toggles;
 static uint32_t fake_tick;
 int firmware_main(void);
 int main(void) { return firmware_main(); }
@@ -13,6 +15,7 @@ void test_error(void) { fputs("FAIL: Error_Handler\n", stderr); exit(1); }
 void HAL_Init(void) {}
 uint32_t HAL_GetTick(void) { return fake_tick; }
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state) { if (state == GPIO_PIN_SET) port->odr |= pins; else port->odr &= ~pins; }
+void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint32_t pins) { port->odr ^= pins; if (port == GPIOC && pins == GPIO_PIN_13) ++led_toggles; }
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) { (void)port; (void)init; }
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p) { (void)p; return HAL_OK; }
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t l) { (void)p; (void)l; return HAL_OK; }
@@ -62,7 +65,8 @@ void Test_Process(void) {
 
         if (transitions == sizeof(expected) / sizeof(expected[0])) {
             assert(fake_tick >= 3000U);
-            puts("PASS: main bench cycle forward-stop-reverse-stop");
+            assert(led_toggles >= 12U);
+            puts("PASS: motor cycle and PC13 LED blink");
             exit(0);
         }
     }

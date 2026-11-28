@@ -17,11 +17,14 @@ typedef struct { uint32_t OffStateRunMode, OffStateIDLEMode, LockLevel, DeadTime
 extern TIM_TypeDef fake_tim1;
 extern TIM_TypeDef fake_tim2;
 extern GPIO_TypeDef fake_gpioa;
+extern GPIO_TypeDef fake_gpioc;
 #define TIM1 (&fake_tim1)
 #define TIM2 (&fake_tim2)
 #define GPIOA (&fake_gpioa)
+#define GPIOC (&fake_gpioc)
 #define GPIO_PIN_1 (1U << 1)
 #define GPIO_PIN_2 (1U << 2)
+#define GPIO_PIN_13 (1U << 13)
 #define GPIO_MODE_OUTPUT_PP 1U
 #define GPIO_NOPULL 0U
 #define GPIO_SPEED_FREQ_LOW 0U
@@ -55,11 +58,13 @@ extern GPIO_TypeDef fake_gpioa;
 #define TIM_BREAKPOLARITY_HIGH 0
 #define TIM_AUTOMATICOUTPUT_DISABLE 0
 #define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
+#define __HAL_RCC_GPIOC_CLK_ENABLE() ((void)0)
 #define __disable_irq() test_error()
 void test_error(void);
 void HAL_Init(void);
 uint32_t HAL_GetTick(void);
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state);
+void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint32_t pins);
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init);
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p);
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t latency);

@@ -174,7 +174,14 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-      TractorMotorTest_Task(HAL_GetTick());
+      uint32_t now = HAL_GetTick();
+      static uint32_t led_toggle_ms;
+      if ((uint32_t)(now - led_toggle_ms) >= 250U)
+      {
+        led_toggle_ms = now;
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+      }
+      TractorMotorTest_Task(now);
       Tractor_Process();
   }
   /* USER CODE END 3 */
@@ -318,6 +325,7 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
 
   /* IN1/IN2 of the drive motor driver: PA1 and PA2. */
   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1 | GPIO_PIN_2, GPIO_PIN_RESET);
@@ -326,6 +334,14 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /* PC13 is commonly an active-low user LED on STM32 boards. */
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+  GPIO_InitStruct.Pin = GPIO_PIN_13;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
 }
 
