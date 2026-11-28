@@ -15,7 +15,7 @@ static void motor_set(TractorMotor motor, TractorMotion direction)
 
 static void drive(TractorMotion m) { motor_set(PWM_DRIVE, m); }
 static void boom(TractorMotion m) { motor_set(PWM_BOOM, m); }
-static void bucket(TractorMotion m) { motor_set(PWM_BUCKET, m); }
+static void bucket(TractorMotion m) { (void)m; }
 static void steering(TractorSteering s) { hw->set_steering(s); }
 static bool sensor(TractorSensor s) { return hw->sensor_active(s); }
 

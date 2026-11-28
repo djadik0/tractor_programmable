@@ -4,7 +4,8 @@
 #include "main.h"
 #include "tractor_top.h"
 
-typedef enum { PWM_DRIVE, PWM_BOOM, PWM_BUCKET, PWM_MOTOR_COUNT } TractorMotor;
+/* This bench build drives two motors; the bucket motor is not connected. */
+typedef enum { PWM_DRIVE, PWM_BOOM, PWM_MOTOR_COUNT } TractorMotor;
 
 typedef struct {
     TIM_HandleTypeDef *timer;

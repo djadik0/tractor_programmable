@@ -12,7 +12,9 @@ typedef struct { uint32_t MasterOutputTrigger, MasterSlaveMode; } TIM_MasterConf
 typedef struct { uint32_t OCMode, Pulse, OCPolarity, OCNPolarity, OCFastMode, OCIdleState, OCNIdleState; } TIM_OC_InitTypeDef;
 typedef struct { uint32_t OffStateRunMode, OffStateIDLEMode, LockLevel, DeadTime, BreakState, BreakPolarity, AutomaticOutput; } TIM_BreakDeadTimeConfigTypeDef;
 extern TIM_TypeDef fake_tim1;
+extern TIM_TypeDef fake_tim2;
 #define TIM1 (&fake_tim1)
+#define TIM2 (&fake_tim2)
 #define RCC_OSCILLATORTYPE_HSI 1
 #define RCC_HSI_ON 1
 #define RCC_HSICALIBRATION_DEFAULT 0

@@ -41,6 +41,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 TIM_HandleTypeDef htim1;
+TIM_HandleTypeDef htim2;
 
 /* USER CODE BEGIN PV */
 
@@ -50,6 +51,7 @@ TIM_HandleTypeDef htim1;
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM1_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -76,9 +78,8 @@ static bool TractorBoard_SensorActive(TractorSensor sensor)
 
 static const TractorPwmConfig tractor_pwm = {
   .motors = {
-    [PWM_DRIVE]  = { &htim1, TIM_CHANNEL_1, 700 },
-    [PWM_BOOM]   = { &htim1, TIM_CHANNEL_2, 700 },
-    [PWM_BUCKET] = { &htim1, TIM_CHANNEL_3, 700 },
+    [PWM_DRIVE]  = { &htim2, TIM_CHANNEL_1, 700 }, /* PA0 */
+    [PWM_BOOM]   = { &htim1, TIM_CHANNEL_1, 700 }, /* PA8 */
   },
   .set_direction = TractorBoard_SetDirection,
   .set_steering = TractorBoard_SetSteering,
@@ -116,6 +117,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_TIM1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   if (!TractorPwm_Init(&tractor_pwm))
   {
@@ -130,6 +132,32 @@ int main(void)
       Tractor_Process();
   }
   /* USER CODE END 3 */
+}
+
+/* TIM2 CH1 is routed to PA0 by the CubeMX pin configuration. */
+static void MX_TIM2_Init(void)
+{
+  TIM_MasterConfigTypeDef master = {0};
+  TIM_OC_InitTypeDef channel = {0};
+
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 7;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 999;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_PWM_Init(&htim2) != HAL_OK) Error_Handler();
+
+  master.MasterOutputTrigger = TIM_TRGO_RESET;
+  master.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &master) != HAL_OK) Error_Handler();
+
+  channel.OCMode = TIM_OCMODE_PWM1;
+  channel.Pulse = 0;
+  channel.OCPolarity = TIM_OCPOLARITY_HIGH;
+  channel.OCFastMode = TIM_OCFAST_DISABLE;
+  if (HAL_TIM_PWM_ConfigChannel(&htim2, &channel, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
+  HAL_TIM_MspPostInit(&htim2);
 }
 
 
@@ -213,14 +241,6 @@ static void MX_TIM1_Init(void)
   sConfigOC.OCIdleState = TIM_OCIDLESTATE_RESET;
   sConfigOC.OCNIdleState = TIM_OCNIDLESTATE_RESET;
   if (HAL_TIM_PWM_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_PWM_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_PWM_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
   {
     Error_Handler();
   }
