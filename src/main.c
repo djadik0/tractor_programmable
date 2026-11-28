@@ -101,7 +101,6 @@ static const TractorPwmConfig tractor_pwm = {
   .sensor_active = TractorBoard_SensorActive
 };
 
-#if defined(TRACTOR_MOTOR_TEST)
 /* Repeating drive-motor test: forward, stop, reverse, stop. */
 static void TractorMotorTest_Task(uint32_t now_ms)
 {
@@ -131,7 +130,6 @@ static void TractorMotorTest_Task(uint32_t now_ms)
     Tractor_OnUartCommand(commands[phase]);
   }
 }
-#endif
 
 /* USER CODE END 0 */
 
@@ -176,9 +174,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-#if defined(TRACTOR_MOTOR_TEST)
       TractorMotorTest_Task(HAL_GetTick());
-#endif
       Tractor_Process();
   }
   /* USER CODE END 3 */
