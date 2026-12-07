@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка сборки test_pwm' }
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка test_pwm' }
 gcc -std=c11 -Wall -Wextra -Werror -DTEST_FULL_MAIN -Dmain=firmware_main -DTractor_Process=Test_Process -I tests -I src -c src/main.c -o build-test/main.o
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка сборки main.c' }
-gcc -std=c11 -Wall -Wextra -Werror -DTEST_FULL_MAIN -I tests -I src src/tractor_top.c src/tractor_pwm.c tests/test_main.c build-test/main.o -o build-test/test_main.exe
+gcc -std=c11 -Wall -Wextra -Werror -DTEST_FULL_MAIN -I tests -I src src/tractor_top.c src/tractor_pwm.c src/tractor_hall.c tests/test_main.c build-test/main.o -o build-test/test_main.exe
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка сборки test_main' }
 ./build-test/test_main.exe
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка test_main' }

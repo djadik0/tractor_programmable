@@ -5,6 +5,7 @@
 TIM_TypeDef fake_tim1;
 TIM_TypeDef fake_tim2;
 GPIO_TypeDef fake_gpioa;
+GPIO_TypeDef fake_gpiob;
 GPIO_TypeDef fake_gpioc;
 static unsigned configured1, configured2, started1, started2, iteration;
 static unsigned led_toggles;
@@ -16,7 +17,13 @@ void HAL_Init(void) {}
 uint32_t HAL_GetTick(void) { return fake_tick; }
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state) { if (state == GPIO_PIN_SET) port->odr |= pins; else port->odr &= ~pins; }
 void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint32_t pins) { port->odr ^= pins; if (port == GPIOC && pins == GPIO_PIN_13) ++led_toggles; }
-void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) { (void)port; (void)init; }
+void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init) {
+    if (init->Mode == GPIO_MODE_INPUT && init->Pull == GPIO_PULLUP)
+        port->idr |= init->Pin;
+}
+GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *port, uint32_t pin) {
+    return (port->idr & pin) != 0U ? GPIO_PIN_SET : GPIO_PIN_RESET;
+}
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p) { (void)p; return HAL_OK; }
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t l) { (void)p; (void)l; return HAL_OK; }
 int HAL_TIM_PWM_Init(TIM_HandleTypeDef *p) { p->Instance->arr = p->Init.Period; return HAL_OK; }
@@ -38,8 +45,9 @@ void Test_Process(void) {
     Tractor_Process();
     {
         static const TractorMotion expected[] = {
-            TRACTOR_FORWARD, TRACTOR_STOPPED, TRACTOR_BACKWARD,
-            TRACTOR_STOPPED, TRACTOR_FORWARD
+            TRACTOR_FORWARD, TRACTOR_STOPPED, TRACTOR_FORWARD,
+            TRACTOR_STOPPED, TRACTOR_BACKWARD, TRACTOR_STOPPED,
+            TRACTOR_FORWARD
         };
         static TractorMotion previous = TRACTOR_STOPPED;
         static unsigned transitions;
@@ -50,6 +58,16 @@ void Test_Process(void) {
             assert(current == expected[transitions]);
             ++transitions;
             previous = current;
+        }
+
+        /* Simulate a Hall trigger during forward motion, then remove the magnet. */
+        if (current == TRACTOR_FORWARD && fake_tick >= 500U &&
+            (fake_gpiob.idr & GPIO_PIN_5) != 0U) {
+            fake_gpiob.idr &= ~GPIO_PIN_5;
+        }
+        if (current == TRACTOR_STOPPED && fake_tick >= 800U &&
+            (fake_gpiob.idr & GPIO_PIN_5) == 0U) {
+            fake_gpiob.idr |= GPIO_PIN_5;
         }
 
         if (current == TRACTOR_FORWARD) {
@@ -66,7 +84,7 @@ void Test_Process(void) {
         if (transitions == sizeof(expected) / sizeof(expected[0])) {
             assert(fake_tick >= 3000U);
             assert(led_toggles >= 12U);
-            puts("PASS: motor cycle and PC13 LED blink");
+            puts("PASS: motor cycle, Hall pause/resume and PC13 LED blink");
             exit(0);
         }
     }

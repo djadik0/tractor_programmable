@@ -4,7 +4,7 @@
 typedef struct { uint32_t arr, compare[3]; } TIM_TypeDef;
 typedef struct { uint32_t Prescaler, CounterMode, Period, ClockDivision, RepetitionCounter, AutoReloadPreload; } TIM_InitTypeDef;
 typedef struct { TIM_TypeDef *Instance; TIM_InitTypeDef Init; } TIM_HandleTypeDef;
-typedef struct { uint32_t odr; } GPIO_TypeDef;
+typedef struct { uint32_t odr, idr; } GPIO_TypeDef;
 typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET = 1 } GPIO_PinState;
 typedef struct { uint32_t Pin, Mode, Pull, Speed; } GPIO_InitTypeDef;
 #ifdef TEST_FULL_MAIN
@@ -17,16 +17,22 @@ typedef struct { uint32_t OffStateRunMode, OffStateIDLEMode, LockLevel, DeadTime
 extern TIM_TypeDef fake_tim1;
 extern TIM_TypeDef fake_tim2;
 extern GPIO_TypeDef fake_gpioa;
+extern GPIO_TypeDef fake_gpiob;
 extern GPIO_TypeDef fake_gpioc;
 #define TIM1 (&fake_tim1)
 #define TIM2 (&fake_tim2)
 #define GPIOA (&fake_gpioa)
+#define GPIOB (&fake_gpiob)
 #define GPIOC (&fake_gpioc)
+#define GPIO_PIN_0 (1U << 0)
 #define GPIO_PIN_1 (1U << 1)
 #define GPIO_PIN_2 (1U << 2)
+#define GPIO_PIN_5 (1U << 5)
 #define GPIO_PIN_13 (1U << 13)
 #define GPIO_MODE_OUTPUT_PP 1U
+#define GPIO_MODE_INPUT 2U
 #define GPIO_NOPULL 0U
+#define GPIO_PULLUP 1U
 #define GPIO_SPEED_FREQ_LOW 0U
 #define RCC_OSCILLATORTYPE_HSI 1
 #define RCC_HSI_ON 1
@@ -58,6 +64,7 @@ extern GPIO_TypeDef fake_gpioc;
 #define TIM_BREAKPOLARITY_HIGH 0
 #define TIM_AUTOMATICOUTPUT_DISABLE 0
 #define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
+#define __HAL_RCC_GPIOB_CLK_ENABLE() ((void)0)
 #define __HAL_RCC_GPIOC_CLK_ENABLE() ((void)0)
 #define __disable_irq() test_error()
 void test_error(void);
@@ -66,6 +73,7 @@ uint32_t HAL_GetTick(void);
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint32_t pins, GPIO_PinState state);
 void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint32_t pins);
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init);
+GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *port, uint32_t pin);
 int HAL_RCC_OscConfig(RCC_OscInitTypeDef *p);
 int HAL_RCC_ClockConfig(RCC_ClkInitTypeDef *p, uint32_t latency);
 int HAL_TIM_PWM_Init(TIM_HandleTypeDef *p);
