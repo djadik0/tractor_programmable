@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "tractor_pwm.h"
+#include "tractor_hall.h"
 
 /* USER CODE END Includes */
 
@@ -112,14 +113,48 @@ static void TractorMotorTest_Task(uint32_t now_ms)
   };
   static const uint32_t durations[] = {1000U, 500U, 1000U, 500U};
   static uint32_t phase_started;
+  static uint32_t pause_started;
   static uint8_t phase;
   static bool initialized;
+  static bool command_sent;
+  static bool paused;
 
   if (!initialized)
   {
     initialized = true;
     phase_started = now_ms;
+  }
+
+  if (TractorHall_IsActive())
+  {
+    if (!paused)
+    {
+      paused = true;
+      pause_started = now_ms;
+      Tractor_OnUartCommand(TRACTOR_CMD_DRIVE_STOP);
+      Tractor_Process();
+      Tractor_Process();
+    }
+    return;
+  }
+
+  if (paused)
+  {
+    paused = false;
+    phase_started += (uint32_t)(now_ms - pause_started);
     Tractor_OnUartCommand(commands[phase]);
+    Tractor_Process();
+    Tractor_Process();
+    command_sent = true;
+    return;
+  }
+
+  if (!command_sent)
+  {
+    command_sent = true;
+    Tractor_OnUartCommand(commands[phase]);
+    Tractor_Process();
+    Tractor_Process();
     return;
   }
 
@@ -128,6 +163,8 @@ static void TractorMotorTest_Task(uint32_t now_ms)
     phase = (uint8_t)((phase + 1U) % (sizeof(commands) / sizeof(commands[0])));
     phase_started = now_ms;
     Tractor_OnUartCommand(commands[phase]);
+    Tractor_Process();
+    Tractor_Process();
   }
 }
 
@@ -161,6 +198,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  TractorHall_Init();
   MX_TIM1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
