@@ -22,6 +22,10 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "tractor_pwm.h"
+#include "tractor_uart.h"
+#include "uart_rx.h"
+#include "frame_rx.h"
+#include "usart.h"
 
 /* USER CODE END Includes */
 
@@ -103,6 +107,8 @@ static const TractorPwmConfig tractor_pwm = {
   .sensor_active = TractorBoard_SensorActive
 };
 
+static Frame received_frame;
+
 /* USER CODE END 0 */
 
 /**
@@ -136,17 +142,36 @@ int main(void)
   MX_TIM1_Init();
   MX_TIM2_Init();
   MX_TIM3_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   if (!TractorPwm_Init(&tractor_pwm))
   {
     Error_Handler();
   }
+  Frame_Init(0x63U);
+  Rx_Start(&huart1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+      Rx_Service();
+      RxByte byte;
+      if (Rx_Read(&byte))
+      {
+        do
+        {
+          if (Frame_Push(byte, &received_frame))
+          {
+            (void)TractorUart_ApplyFrame(&received_frame);
+          }
+        } while (Rx_Read(&byte));
+      }
+      else
+      {
+        Frame_Idle(HAL_GetTick());
+      }
       Tractor_Process();
   }
   /* USER CODE END 3 */
@@ -330,6 +355,16 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  Rx_OnByte(huart);
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+  Rx_OnError(huart);
+}
 
 /* USER CODE END 4 */
 
