@@ -42,6 +42,7 @@
 /* Private variables ---------------------------------------------------------*/
 TIM_HandleTypeDef htim1;
 TIM_HandleTypeDef htim2;
+TIM_HandleTypeDef htim3;
 
 /* USER CODE BEGIN PV */
 
@@ -52,32 +53,32 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_TIM2_Init(void);
+static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-/* TODO: connect these functions to the motor driver, servo and limit switches. */
+/* The direction inputs below drive three L298N channels. */
 static void TractorBoard_SetDirection(TractorMotor motor, TractorMotion direction)
 {
-  if (motor == PWM_DRIVE)
+  uint16_t in1_pin;
+  uint16_t in2_pin;
+
+  switch (motor)
   {
-    GPIO_PinState in1 = GPIO_PIN_RESET;
-    GPIO_PinState in2 = GPIO_PIN_RESET;
-
-    if (direction == TRACTOR_FORWARD)
-    {
-      in1 = GPIO_PIN_SET;
-    }
-    else if (direction == TRACTOR_BACKWARD)
-    {
-      in2 = GPIO_PIN_SET;
-    }
-
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, in1);
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, in2);
+    case PWM_DRIVE:  in1_pin = GPIO_PIN_1; in2_pin = GPIO_PIN_2; break;
+    case PWM_BOOM:   in1_pin = GPIO_PIN_3; in2_pin = GPIO_PIN_4; break;
+    case PWM_BUCKET: in1_pin = GPIO_PIN_5; in2_pin = GPIO_PIN_7; break;
+    default: return;
   }
+
+  /* PWM is disabled by tractor_pwm.c before this direction change. */
+  HAL_GPIO_WritePin(GPIOA, in1_pin,
+                    direction == TRACTOR_FORWARD ? GPIO_PIN_SET : GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, in2_pin,
+                    direction == TRACTOR_BACKWARD ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void TractorBoard_SetSteering(TractorSteering position)
@@ -95,6 +96,7 @@ static const TractorPwmConfig tractor_pwm = {
   .motors = {
     [PWM_DRIVE]  = { &htim2, TIM_CHANNEL_1, 700 }, /* PA0 */
     [PWM_BOOM]   = { &htim1, TIM_CHANNEL_1, 700 }, /* PA8 */
+    [PWM_BUCKET] = { &htim3, TIM_CHANNEL_1, 700 }, /* PA6 */
   },
   .set_direction = TractorBoard_SetDirection,
   .set_steering = TractorBoard_SetSteering,
@@ -133,6 +135,7 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM1_Init();
   MX_TIM2_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   if (!TractorPwm_Init(&tractor_pwm))
   {
@@ -173,6 +176,32 @@ static void MX_TIM2_Init(void)
   channel.OCFastMode = TIM_OCFAST_DISABLE;
   if (HAL_TIM_PWM_ConfigChannel(&htim2, &channel, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
   HAL_TIM_MspPostInit(&htim2);
+}
+
+/* TIM3 CH1 is routed to PA6 by the CubeMX pin configuration. */
+static void MX_TIM3_Init(void)
+{
+  TIM_MasterConfigTypeDef master = {0};
+  TIM_OC_InitTypeDef channel = {0};
+
+  htim3.Instance = TIM3;
+  htim3.Init.Prescaler = 7;
+  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim3.Init.Period = 999;
+  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_PWM_Init(&htim3) != HAL_OK) Error_Handler();
+
+  master.MasterOutputTrigger = TIM_TRGO_RESET;
+  master.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &master) != HAL_OK) Error_Handler();
+
+  channel.OCMode = TIM_OCMODE_PWM1;
+  channel.Pulse = 0;
+  channel.OCPolarity = TIM_OCPOLARITY_HIGH;
+  channel.OCFastMode = TIM_OCFAST_DISABLE;
+  if (HAL_TIM_PWM_ConfigChannel(&htim3, &channel, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
+  HAL_TIM_MspPostInit(&htim3);
 }
 
 
@@ -288,9 +317,11 @@ static void MX_GPIO_Init(void)
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
-  /* IN1/IN2 of the drive motor driver: PA1 and PA2. */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1 | GPIO_PIN_2, GPIO_PIN_RESET);
-  GPIO_InitStruct.Pin = GPIO_PIN_1 | GPIO_PIN_2;
+  /* L298N direction inputs: drive PA1/PA2, boom PA3/PA4, bucket PA5/PA7. */
+  const uint32_t motor_direction_pins = GPIO_PIN_1 | GPIO_PIN_2 | GPIO_PIN_3 |
+                                        GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_7;
+  HAL_GPIO_WritePin(GPIOA, motor_direction_pins, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = motor_direction_pins;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

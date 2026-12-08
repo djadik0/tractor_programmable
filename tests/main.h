@@ -16,12 +16,18 @@ typedef struct { uint32_t OCMode, Pulse, OCPolarity, OCNPolarity, OCFastMode, OC
 typedef struct { uint32_t OffStateRunMode, OffStateIDLEMode, LockLevel, DeadTime, BreakState, BreakPolarity, AutomaticOutput; } TIM_BreakDeadTimeConfigTypeDef;
 extern TIM_TypeDef fake_tim1;
 extern TIM_TypeDef fake_tim2;
+extern TIM_TypeDef fake_tim3;
 extern GPIO_TypeDef fake_gpioa;
 #define TIM1 (&fake_tim1)
 #define TIM2 (&fake_tim2)
+#define TIM3 (&fake_tim3)
 #define GPIOA (&fake_gpioa)
 #define GPIO_PIN_1 (1U << 1)
 #define GPIO_PIN_2 (1U << 2)
+#define GPIO_PIN_3 (1U << 3)
+#define GPIO_PIN_4 (1U << 4)
+#define GPIO_PIN_5 (1U << 5)
+#define GPIO_PIN_7 (1U << 7)
 #define GPIO_MODE_OUTPUT_PP 1U
 #define GPIO_NOPULL 0U
 #define GPIO_SPEED_FREQ_LOW 0U
