@@ -1,3 +1,5 @@
 build-test/
 *.o
 *.exe
+__pycache__/
+*.py[cod]
