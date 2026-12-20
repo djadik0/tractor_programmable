@@ -4,9 +4,8 @@
 #include "main.h"
 #include "tractor_top.h"
 
-/* Three H-bridge channels from the T43 electrical diagram. The two boom
- * motors are connected to one L298N channel and move together. */
-typedef enum { PWM_DRIVE, PWM_BOOM, PWM_BUCKET, PWM_MOTOR_COUNT } TractorMotor;
+/* UART bench test drives only the drive motor. */
+typedef enum { PWM_DRIVE, PWM_MOTOR_COUNT } TractorMotor;
 
 typedef struct {
     TIM_HandleTypeDef *timer;
