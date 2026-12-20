@@ -6,11 +6,11 @@
 
 Поставить перемычку **PA9 (USART1_TX) → PA10 (USART1_RX)**. Без неё плата передаст кадры, но сама их не получит. Перед подключением внешнего источника команд снять перемычку.
 
-PA0/TIM2_CH1 → PWM/EN драйвера двигателя хода, PA1 → IN1, PA2 → IN2. Соединить GND платы и драйвера. Мотор и силовое питание подключить к драйверу. Другие таймеры для этого теста не нужны.
+PA0/TIM2_CH1 → PWM/EN драйвера двигателя хода, PA1 → IN1, PA2 → IN2. Соединить GND платы и драйвера. Мотор и силовое питание подключить к драйверу. Выходы PA8/TIM1_CH1 и PA6/TIM3_CH1 инициализируются, но команды на них не посылаются.
 
 ## Перенос в CubeIDE
 
-Создать проект STM32F401RCT6. В CubeMX выбрать PA0=TIM2_CH1 PWM; PA1, PA2=GPIO Output Low; PA9=USART1_TX, PA10=USART1_RX. USART1: Asynchronous, 19200, 8N1, включить глобальное прерывание. Для TIM2: Prescaler=7, Counter Period=999, PWM mode 1, Pulse=0, Polarity=High. Включить генерацию отдельных `.c/.h` файлов периферии.
+Создать проект STM32F401RCT6. В CubeMX выбрать PA0=TIM2_CH1 PWM, PA8=TIM1_CH1 PWM, PA6=TIM3_CH1 PWM; PA1, PA2, PA3, PA4, PA5, PA7=GPIO Output Low; PA9=USART1_TX, PA10=USART1_RX. USART1: Asynchronous, 19200, 8N1, включить глобальное прерывание. Для TIM1/2/3: Prescaler=7, Counter Period=999, PWM mode 1, Pulse=0, Polarity=High. Включить генерацию отдельных `.c/.h` файлов периферии.
 
 После генерации скопировать все `.c` из `src/` в `Core/Src/`, все `.h` из `src/` в `Core/Inc/`, заменив `main.c` и `usart.c/.h`. Сохранить сгенерированные `main.h`, `gpio.c/.h`, `tim.c/.h`, `stm32f4xx_it.c/.h`, HAL и startup. В `stm32f4xx_it.c` должен быть `USART1_IRQHandler` с `HAL_UART_IRQHandler(&huart1)`.
 
